@@ -19,7 +19,11 @@ jobs:
     # hang the run forever.
     timeout-minutes: 15
     permissions:
-      # Required for GITHUB_TOKEN to push to ghcr.io.
+      # NOTE: these are the actual token scopes. They can only be granted up
+      # to the repo's "Default workflow permissions" ceiling — so that ceiling
+      # must allow packages:write (Settings → Actions → General → "Allow
+      # access to all"). Least privilege is kept here, not in the ceiling.
+      contents: read
       packages: write
     steps:
       - name: Checkout
