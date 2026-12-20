@@ -1,0 +1,14 @@
+schema: spec-driven
+
+context: |
+  rekandwave — a self-hosted FastAPI service for taste-aware music discovery.
+  It builds a per-user taste profile from Navidrome (Subsonic API) + ListenBrainz,
+  generates a daily "Mix of the Day" published as a Navidrome playlist, and will
+  acquire new tracks from a chain of free audio sources (Phase 2) and serve an
+  interactive, session-adaptive wave (Phase 3).
+  Stack: Python 3.12, FastAPI, httpx, pydantic-settings. Packaged as a Docker
+  image; built by Gitea Actions into the Gitea registry (git.etogl.uk/Idvon/rekandwave)
+  and deployed as one podman container by the friends-clan NixOS config
+  (machines/igor/rekandwave.nix — a SEPARATE repo; deployment is not this repo's concern).
+  This repo owns the Python application: src/rekandwave/, the Dockerfile, and tools/.
+skillsScope: project

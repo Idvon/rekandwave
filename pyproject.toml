@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rekandwave"
+version = "0.1.0"
+description = "Taste-aware music discovery, daily mix and acquisition for the igor Navidrome library"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.30,<1",
+    "httpx>=0.27,<1",
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.2,<3",
+    "PyJWT>=2.8,<3",
+]
+
+# Phase 2 (acquisition) dependencies — installed as `pip install .[acquire]`
+# when the download chain lands. Kept out of the base image on purpose: the
+# fragile source libraries (yt-dlp, SaavnAPI, hitmos, yandex-music, vkpymusic)
+# must not be able to break the recommendation core's build.
+[project.optional-dependencies]
+acquire = [
+    "yt-dlp",
+    "SaavnAPI",
+    "hitmos",
+    "yandex-music",
+    "vkpymusic",
+    "mutagen",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
