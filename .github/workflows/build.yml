@@ -14,6 +14,9 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    # A healthy build takes ~3-5 min; cap it so a stuck pull/pip can never
+    # hang the run forever.
+    timeout-minutes: 15
     permissions:
       # Required for GITHUB_TOKEN to push to ghcr.io.
       packages: write
