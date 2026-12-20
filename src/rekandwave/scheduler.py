@@ -6,6 +6,7 @@ import asyncio
 import logging
 from datetime import datetime, timedelta
 
+from .acquire import acquire_pending
 from .mix import build_daily_mix
 
 log = logging.getLogger("rekandwave.scheduler")
@@ -34,3 +35,14 @@ async def run_daily_mix_loop(app) -> None:
                 )
             except Exception:
                 log.exception("daily mix failed for %s", user)
+                continue
+            # Phase 2: acquire the selected new tracks (not in the library).
+            # Isolated: acquisition failures never break the mix loop.
+            if result.pending and settings.acquire_after_mix:
+                try:
+                    await acquire_pending(
+                        user, result.pending, settings, app.state.state,
+                        sub=app.state.sub, http=app.state.http,
+                    )
+                except Exception:
+                    log.exception("acquisition failed for %s", user)

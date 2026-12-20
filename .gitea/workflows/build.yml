@@ -7,16 +7,15 @@ on:
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-latest
+    # Self-hosted runner label (same machine as Gitea + registry + Docker).
+    runs-on: nixos-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
       # Gitea Actions provides GITEA_TOKEN; the Gitea container registry lives
       # on the same host. Login, then build+push in one step (buildx --push).
+      # buildx ships with the host's Docker install, so no setup-buildx step.
       - name: Login to Gitea registry
         run: printf '%s' "${GITEA_TOKEN}" | docker login git.etogl.uk --username Idvon --password-stdin
 

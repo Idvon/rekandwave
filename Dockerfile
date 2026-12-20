@@ -14,8 +14,8 @@ ENV PYTHONUNBUFFERED=1 \
 COPY pyproject.toml README.md ./
 COPY src ./src
 
-# Phase 0/1 dependencies only. Phase 2 switches this to `pip install .[acquire]`.
-RUN pip install .
+# Phase 2: install the acquisition extra (source adapters + mutagen).
+RUN pip install .[acquire]
 
 # Container-internal port; the host publishes it to 127.0.0.1:4041 (see
 # machines/igor/rekandwave.nix) and nginx fronts 10.0.13.4:4041.

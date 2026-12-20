@@ -8,9 +8,10 @@ trigger a scan so the track becomes playable.
 
 ## What Changes
 - Add an acquisition module (`src/rekandwave/acquire/`): a pluggable source chain
-  (YouTube → JioSaavn → SoundCloud → Hitmos → Yandex Music → VK Music free tiers;
+  (YouTube → JioSaavn → SoundCloud → Yandex Music → VK Music free tiers;
   optional flag-gated: Bandcamp, Internet Archive, Free Music Archive, Jamendo,
-  Chinese sources).
+  Chinese sources). Hitmos was in the original design but dropped — no stable
+  pip-installable client exists (see design).
 - Each source is an adapter `search(artist, title) -> SourceHit` +
   `download(hit, dest) -> Path`; the acquirer walks the chain until a verified
   match (duration/album check), skipping failures.
@@ -23,6 +24,6 @@ trigger a scan so the track becomes playable.
 ## Impact
 - Affected spec: `rekandwave` (adds the acquisition requirement).
 - New files under `src/rekandwave/acquire/`; `pyproject.toml` gains the source
-  dependencies (yt-dlp, SaavnAPI, hitmos, yandex-music, vkpymusic).
+  dependencies (yt-dlp, SaavnAPI, yandex-music, vkpymusic, mutagen).
 - Deployment (the friends-clan repo) must provide the source credentials, the
   landing folder, and the scan trigger — tracked there, not in this repo.

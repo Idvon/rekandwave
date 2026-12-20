@@ -50,5 +50,24 @@ class Settings(BaseSettings):
     # Rebuild taste profiles at most this often (hours).
     profile_refresh_hours: int = 24
 
+    # --- Phase 2: acquisition ---
+    # Landing folder: a subfolder inside the Navidrome music root, so a
+    # plain library scan picks the files up.
+    landing_dir: str = "/mnt/storage/media/music/rekandwave"
+    # Run acquisition for the pending tracks right after the daily mix.
+    acquire_after_mix: bool = True
+    # Politeness delay between downloads (seconds).
+    acquire_delay_seconds: float = 5.0
+    # Match verification thresholds (see acquire/chain.py: verify_match).
+    match_title_threshold: float = 0.6
+    match_artist_threshold: float = 0.5
+    duration_tolerance_ratio: float = 0.15
+    duration_tolerance_seconds: float = 8.0
+    # Account-based source credentials (populated by the deployment's Clan
+    # vars). A missing credential disables that source; the chain continues.
+    ym_access_token: str = ""
+    ym_refresh_token: str = ""
+    vk_token: str = ""
+
     # --- Outbound API etiquette ---
     user_agent: str = "rekandwave/0.1 (self-hosted; +https://listenbrainz.org)"

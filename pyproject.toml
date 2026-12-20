@@ -16,16 +16,22 @@ dependencies = [
     "PyJWT>=2.8,<3",
 ]
 
-# Phase 2 (acquisition) dependencies — installed as `pip install .[acquire]`
-# when the download chain lands. Kept out of the base image on purpose: the
-# fragile source libraries (yt-dlp, SaavnAPI, hitmos, yandex-music, vkpymusic)
-# must not be able to break the recommendation core's build.
+# Phase 2 (acquisition) dependencies — installed as `pip install .[acquire]`.
+# Kept out of the base image on purpose: the fragile source libraries
+# (yt-dlp, SaavnAPI, yandex-music, vkpymusic) must not be able to break the
+# recommendation core's build.
+#
+# yt-dlp and yandex-music are pinned: yt-dlp is updated deliberately (the
+# design calls for it), and yandex-music's API changed shape between the 2.x
+# and 3.x lines — the adapter is written against 3.x.
+# Note: the design's "hitmos" (RU aggregator) does not exist on PyPI under
+# that name (the package there is an unrelated AI terminal assistant); the
+# chain runs YouTube -> JioSaavn -> SoundCloud -> Yandex -> VK without it.
 [project.optional-dependencies]
 acquire = [
-    "yt-dlp",
+    "yt-dlp==2026.12.12",
     "SaavnAPI",
-    "hitmos",
-    "yandex-music",
+    "yandex-music==3.2.3",
     "vkpymusic",
     "mutagen",
 ]

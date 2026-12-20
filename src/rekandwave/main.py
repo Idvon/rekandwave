@@ -7,6 +7,7 @@ tools/rekandwave-token.py.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -17,6 +18,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
 from . import __version__
+from .acquire import acquire_pending
 from .config import Settings
 from .listenbrainz import ListenBrainz, ListenBrainzError
 from .mix import PLAYLIST_NAME, build_daily_mix
@@ -171,7 +173,27 @@ async def scan(request: Request):
 
 @app.post("/api/v1/acquire", status_code=202, dependencies=[Depends(require_auth)])
 async def acquire(request: Request, body: AcquireRequest):
-    raise HTTPException(status_code=501, detail="acquisition is not implemented yet (Phase 2)")
+    """Acquire the pending (not-in-library) tracks of the user's last mix.
+
+    Runs in the background; results land in state under acquire/results.json
+    and the files in the landing folder (Navidrome scan is triggered).
+    """
+    state: State = request.app.state.state
+    user = _profile_user(body.user)
+    mixes = [m for m in state.load_mix_history() if m.get("user") == user]
+    if not mixes:
+        raise HTTPException(status_code=404, detail="no mix found; run /api/v1/mix first")
+    pending = (mixes[-1].get("pending") or [])[: body.limit]
+    if not pending:
+        raise HTTPException(status_code=409, detail="no pending tracks to acquire")
+    task = asyncio.create_task(
+        acquire_pending(
+            user, pending, request.app.state.settings, state,
+            sub=request.app.state.sub, http=request.app.state.http,
+        )
+    )
+    request.app.state.acquire_task = task  # keep a reference until done
+    return {"status": "accepted", "user": user, "pending": len(pending)}
 
 
 @app.post("/api/v1/wave", dependencies=[Depends(require_auth)])

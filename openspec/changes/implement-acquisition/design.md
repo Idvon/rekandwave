@@ -8,12 +8,11 @@ selected new tracks so the mix is actually playable. See the app spec
 ## Source chain (ordered by quality/coverage)
 1. **YouTube / YouTube Music** — `yt-dlp` (pinned). Up to 320/opus, no account.
 2. **JioSaavn** — `SaavnAPI` (async). 320 kbps free, no account.
-3. **SoundCloud** — official API (free client credentials) or yt-dlp.
-4. **Hitmos** — `hitmos` (PyPI). RU aggregator, best-effort (scraping, fragile).
-5. **Yandex Music** — `yandex-music`. Free account (OAuth Device Flow), 128 kbps.
+3. **SoundCloud** — yt-dlp (`scsearch1:` extractor).
+4. **Yandex Music** — `yandex-music`. Free account (OAuth Device Flow), 128 kbps.
    **Experimental** (internal API). Access + refresh tokens from env; the app
    auto-refreshes the access token so the user never re-authenticates.
-6. **VK Music** — `vkpymusic`. Free account, 64 kbps. **Experimental** (internal
+5. **VK Music** — `vkpymusic`. Free account, 64 kbps. **Experimental** (internal
    API; HLS+AES-128, the library decrypts).
 
 Optional (flag-gated, not in the default chain): Bandcamp, Internet Archive,
@@ -22,6 +21,12 @@ Free Music Archive, Jamendo (legal/CC), Chinese sources via `pymusic-dl`
 Telegram channels (a firehose), torrents (a separate pipeline).
 
 ## Decisions
+- **Hitmos dropped from the chain:** the original design listed a `hitmos` PyPI
+  package (RU aggregator). On inspection, the `hitmos` package on PyPI is an
+  unrelated AI terminal assistant, and no `hitmos-music`/`hitmospy` music
+  library exists on PyPI. There is no stable pip-installable Hitmos client, so
+  the chain runs YouTube → JioSaavn → SoundCloud → Yandex → VK without it.
+  (A future change could add Hitmos as a direct-HTTP scraper if needed.)
 - **Adapter interface:** each source implements `search(artist, title) -> SourceHit`
   and `download(hit, dest) -> Path`. The acquirer tries sources in order, skipping
   on failure, and verifies a match (duration within tolerance, album where
