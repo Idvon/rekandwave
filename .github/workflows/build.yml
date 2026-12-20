@@ -2,7 +2,8 @@ name: build
 
 on:
   push:
-    branches: [main]
+    # Default branch of this repo is `master` (not `main`).
+    branches: [master]
   workflow_dispatch:
 
 # Hosted runner with built-in docker. The image goes to GitHub Container
