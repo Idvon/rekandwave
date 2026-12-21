@@ -22,7 +22,10 @@ class Subsonic:
         self.auth = {"u": username, "p": password, "v": self.VERSION, "c": self.CLIENT}
 
     async def _call(self, client: httpx.AsyncClient, endpoint: str, **params) -> dict:
-        url = f"{self.base}/{endpoint}.json"
+        # Navidrome serves the Subsonic API at /rest/<method>.view (the .json
+        # suffix 404s). The response format comes from the f=json param and
+        # every call requires the v (API version) param, both already in self.auth.
+        url = f"{self.base}/{endpoint}.view"
         r = await client.get(url, params={**self.auth, "f": "json", **params})
         if r.status_code != 200:
             raise SubsonicError(f"{endpoint}: HTTP {r.status_code}")
@@ -38,9 +41,30 @@ class Subsonic:
     # ListenBrainz stats (see taste.py).
 
     async def get_songs(self, client: httpx.AsyncClient, count: int = 50000) -> list[dict]:
-        """Whole library (id, name, artist, album, genre, duration, ...)."""
-        data = await self._call(client, "getSongs", count=count)
-        return data.get("songs", {}).get("song") or []
+        """Whole library, flattened (id, name, artist, album, genre, duration, ...).
+
+        Navidrome 0.64.0 does not implement ``getSongs`` (it returns a route
+        404), so we walk the directory tree via ``getMusicDirectory`` from the
+        root (id=0) and collect every non-directory child. Each child song uses
+        the same Subsonic ``song`` schema ``getSongs`` would have returned, so
+        callers (taste.py / mix.py) keep working unchanged. ``count`` is kept
+        for signature compatibility; the traversal returns the full library.
+        """
+        songs: list[dict] = []
+        await self._walk_dir(client, "0", songs)
+        return songs
+
+    async def _walk_dir(
+        self, client: httpx.AsyncClient, dir_id: str, songs: list[dict]
+    ) -> None:
+        """Recursively collect all songs under ``dir_id`` into ``songs``."""
+        data = await self._call(client, "getMusicDirectory", id=dir_id)
+        md = data.get("musicDirectory") or {}
+        for child in md.get("child") or []:
+            if child.get("isDir"):
+                await self._walk_dir(client, child["id"], songs)
+            else:
+                songs.append(child)
 
     async def get_favorites(self, client: httpx.AsyncClient) -> list[dict]:
         """The authenticated user's favorites (hearts)."""
