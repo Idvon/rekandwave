@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     navidrome_url: str = "http://10.0.13.4:4040"
     navidrome_username: str = "i.navidrome"
     navidrome_password: str = ""
+    navidrome_db: str = ""  # SQLite DB path (WAL); used for direct playlist writes
 
     # Users to build taste profiles for. Must match the Subsonic identity for
     # v1 (single music user); per-user credentials would extend this later.

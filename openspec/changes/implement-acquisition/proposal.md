@@ -23,6 +23,9 @@ trigger a scan so the track becomes playable.
 - Make the Subsonic client (`src/rekandwave/subsonic.py`) compatible with the
   Navidrome 0.64.0 Subsonic surface (`.view` transport, `subsonic-response`
   parsing, artist-index library enumeration) so the mix can read the library.
+- Replace the no-op Subsonic `updatePlaylist` with a direct SQLite write to
+  Navidrome's DB (`navidrome_db.py`) so the "Rekandwave Daily Mix" playlist is
+  actually populated (best-effort; a DB error never fails the mix).
 
 ## Impact
 - Affected spec: `rekandwave` (adds the acquisition requirement).

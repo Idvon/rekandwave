@@ -33,3 +33,8 @@
 - [x] 6.1 `_call`: serve at `/rest/<method>.view` + require `v`; parse `status`/`error` inside `subsonic-response` (top-level read is always `None`).
 - [x] 6.2 `get_songs`: enumerate via `getIndexes → getArtist → getAlbum` (`getMusicDirectory`/`getSongs`/`getAlbumList2` are broken on 0.64.0).
 - [x] 6.3 taste.py: read the track title as `title` (with `name` fallback) to match the new song shape.
+
+## 7. Navidrome playlist writes (direct SQLite)
+- [x] 7.1 `navidrome_db.py`: `populate_playlist(playlist_id, song_ids)` — one transaction (clear + insert tracks + update `song_count`/`updated_at`), `PRAGMA busy_timeout = 5000`, DB path from `NAVIDROME_DB`.
+- [x] 7.2 `config.py`: add the `navidrome_db` setting.
+- [x] 7.3 `mix.py`: call `populate_playlist` instead of the no-op `sub.update_playlist`; best-effort (log on error, still return the mix).

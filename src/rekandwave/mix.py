@@ -11,14 +11,18 @@ Phase 2 acquisition chain consumes them.
 
 from __future__ import annotations
 
+import logging
 import re
 import time
 from dataclasses import dataclass, field
 
 from .listenbrainz import ListenBrainz
+from .navidrome_db import populate_playlist
 from .state import State
 from .subsonic import Subsonic
 from .taste import TasteProfile, build_profile, norm
+
+log = logging.getLogger(__name__)
 
 PLAYLIST_NAME = "Rekandwave Daily Mix"
 UNWANTED_VERSION_RE = re.compile(r"\b(live|remix|karaoke|cover|acoustic|demo)\b", re.I)
@@ -276,7 +280,13 @@ async def build_daily_mix(
     else:
         playlist_id = playlist["id"]
     if in_library:
-        await sub.update_playlist(client, playlist_id, [t.song_id for t in in_library])
+        try:
+            populate_playlist(playlist_id, [t.song_id for t in in_library])
+        except Exception:
+            log.exception(
+                "best-effort: failed to populate playlist %s in Navidrome DB",
+                playlist_id,
+            )
 
     # --- history ---
     mixes = state.load_mix_history()

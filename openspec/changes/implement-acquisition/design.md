@@ -62,6 +62,27 @@ broken, so the client is built around the few endpoints that actually work:
   `name`). `get_songs()` emits `title`; the taste builder reads the track title
   as `title` with a `name` fallback so favorites (from `getStarred`) still work.
 
+## Navidrome playlist writes (direct SQLite)
+Navidrome 0.64.0's Subsonic `updatePlaylist` is a no-op (returns ok but adds no
+tracks), and its web API (`POST /api/playlist/<id>/tracks`) requires a
+JavaScript-set JWT cookie the service cannot reproduce (401 on Basic/Bearer/
+token-cookie). The reliable path is a direct write to Navidrome's SQLite DB
+(`src/rekandwave/navidrome_db.py`, stdlib `sqlite3`):
+
+- **DB path** from `NAVIDROME_DB` (the container mounts Navidrome's data dir
+  read-write and runs rootful). The DB is in WAL mode and held by Navidrome, so
+  the connection sets `PRAGMA busy_timeout = 5000`.
+- **`populate_playlist(playlist_id, song_ids)`** runs one transaction:
+  `DELETE FROM playlist_tracks WHERE playlist_id = ?`, then
+  `INSERT INTO playlist_tracks (playlist_id, media_file_id)` per id, then
+  `UPDATE playlist SET song_count = ?, updated_at = current_timestamp`. Subsonic
+  song ids are the same base62 `media_file.id` values, so they map 1:1.
+- **No cache invalidation** — Navidrome re-reads playlists from the DB on every
+  request (a manual write appeared in the UI immediately).
+- **Best-effort** — `mix.py` wraps the call in try/except: on a DB error (lock
+  timeout, missing `NAVIDROME_DB`) it logs and still returns the mix; the
+  playlist may stay empty but the API does not fail.
+
 ## Risks
 - Source fragility / ToS / quality varies (320 → 64 kbps). Isolated module; pin
   and update yt-dlp deliberately; every source is independent.
