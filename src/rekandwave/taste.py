@@ -69,7 +69,7 @@ async def build_profile(
     # Navidrome id + genre.
     lib_by_name: dict[tuple[str, str], dict] = {}
     for s in songs:
-        lib_by_name.setdefault((norm(s.get("artist", "")), norm(s.get("name", ""))), s)
+        lib_by_name.setdefault((norm(s.get("artist", "")), norm(s.get("title") or s.get("name", ""))), s)
 
     def resolve(artist: str, track: str) -> dict | None:
         return lib_by_name.get((norm(artist), norm(track)))
@@ -123,7 +123,7 @@ async def build_profile(
         g = _genre(s)
         score = top_artists.get(a, 0.0) + (0.5 if g in top_genres else 0.0)
         forgotten.append(
-            {"id": s["id"], "artist": s.get("artist", ""), "title": s.get("name", ""), "genre": g, "score": score}
+            {"id": s["id"], "artist": s.get("artist", ""), "title": s.get("title") or s.get("name", ""), "genre": g, "score": score}
         )
     forgotten.sort(key=lambda x: -x["score"])
     forgotten = forgotten[:max_forgotten]
@@ -134,7 +134,7 @@ async def build_profile(
         top_artists=top_artists,
         genres=genres,
         favorites=[
-            {"id": f["id"], "artist": f.get("artist", ""), "title": f.get("name", ""), "genre": _genre(f)}
+            {"id": f["id"], "artist": f.get("artist", ""), "title": f.get("title") or f.get("name", ""), "genre": _genre(f)}
             for f in favorites
         ],
         forgotten=forgotten,

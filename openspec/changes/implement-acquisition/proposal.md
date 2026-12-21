@@ -20,6 +20,9 @@ trigger a scan so the track becomes playable.
 - Wire acquired tracks into the daily mix (selected new tracks get downloaded).
 - Account-based source credentials (Yandex Music, VK Music) are read from the
   environment (populated by the deployment's Clan vars in the friends-clan repo).
+- Make the Subsonic client (`src/rekandwave/subsonic.py`) compatible with the
+  Navidrome 0.64.0 Subsonic surface (`.view` transport, `subsonic-response`
+  parsing, artist-index library enumeration) so the mix can read the library.
 
 ## Impact
 - Affected spec: `rekandwave` (adds the acquisition requirement).

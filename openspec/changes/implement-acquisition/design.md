@@ -40,6 +40,28 @@ Telegram channels (a firehose), torrents (a separate pipeline).
   (populated by the deployment's Clan vars). Missing credentials disable that
   source and the chain continues.
 
+## Navidrome 0.64.0 Subsonic compatibility
+The mix reads the library through a minimal async Subsonic client
+(`src/rekandwave/subsonic.py`). Navidrome 0.64.0's Subsonic surface is heavily
+broken, so the client is built around the few endpoints that actually work:
+
+- **Transport:** the API is served at `/rest/<method>.view` (the legacy `.json`
+  suffix 404s) and every call requires the `v` (API version) query param. The
+  client sends `v=1.12.0` (accepted by the server) plus `f=json` for the format.
+- **Response parsing:** Subsonic wraps every payload in a `subsonic-response`
+  object; `status` and `error` live *inside* it. `_call` must read
+  `subsonic-response.status` / `subsonic-response.error` — reading them at the
+  top level is always `None`, which turns every call (even a success) into an
+  error.
+- **Library enumeration:** `getSongs` and `getIndex` are route-404,
+  `getMusicDirectory` always returns error 70 (Directory not found) for every id,
+  and `getAlbumList2` only implements `type=random`. The only reliable path is
+  the artist index: `getIndexes → getArtist → getAlbum`. `get_songs()` walks
+  that tree and returns flat song dicts.
+- **Field shape:** `getAlbum` songs expose the track title as `title` (not
+  `name`). `get_songs()` emits `title`; the taste builder reads the track title
+  as `title` with a `name` fallback so favorites (from `getStarred`) still work.
+
 ## Risks
 - Source fragility / ToS / quality varies (320 → 64 kbps). Isolated module; pin
   and update yt-dlp deliberately; every source is independent.

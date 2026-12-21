@@ -29,10 +29,12 @@ class Subsonic:
         r = await client.get(url, params={**self.auth, "f": "json", **params})
         if r.status_code != 200:
             raise SubsonicError(f"{endpoint}: HTTP {r.status_code}")
-        data = r.json()
-        if data.get("status") != "ok":
-            raise SubsonicError(f"{endpoint}: {data.get('message', 'unknown error')}")
-        return data["subsonic-response"]
+        resp = r.json().get("subsonic-response", {})
+        if resp.get("status") != "ok":
+            err = resp.get("error") or {}
+            msg = err.get("message") or resp.get("message") or "unknown error"
+            raise SubsonicError(f"{endpoint}: {msg}")
+        return resp
 
     # --- library & favorites ---
     # Note: Subsonic is per-authenticated-user. getStarred returns the
@@ -41,30 +43,36 @@ class Subsonic:
     # ListenBrainz stats (see taste.py).
 
     async def get_songs(self, client: httpx.AsyncClient, count: int = 50000) -> list[dict]:
-        """Whole library, flattened (id, name, artist, album, genre, duration, ...).
+        """Enumerate the library via the artist index.
 
-        Navidrome 0.64.0 does not implement ``getSongs`` (it returns a route
-        404), so we walk the directory tree via ``getMusicDirectory`` from the
-        root (id=0) and collect every non-directory child. Each child song uses
-        the same Subsonic ``song`` schema ``getSongs`` would have returned, so
-        callers (taste.py / mix.py) keep working unchanged. ``count`` is kept
-        for signature compatibility; the traversal returns the full library.
+        Navidrome 0.64.0: getMusicDirectory is broken (always error 70) and
+        getAlbumList2 only implements type=random, so walk
+        getIndexes -> getArtist -> getAlbum instead.
+
+        Returns flat song dicts keyed by ``title`` (not ``name``); taste.py
+        reads the track title as ``title`` with a ``name`` fallback.
         """
         songs: list[dict] = []
-        await self._walk_dir(client, "0", songs)
+        data = await self._call(client, "getIndexes")
+        artist_ids: list[str] = []
+        for idx in (data.get("indexes") or {}).get("index") or []:
+            for a in idx.get("artist") or []:
+                artist_ids.append(a["id"])
+        for aid in artist_ids:
+            data = await self._call(client, "getArtist", id=aid)
+            artist = data.get("artist") or {}
+            for album in artist.get("album") or []:
+                galm = await self._call(client, "getAlbum", id=album["id"])
+                for s in (galm.get("album") or {}).get("song") or []:
+                    songs.append({
+                        "id": s.get("id"),
+                        "artist": s.get("artist"),
+                        "title": s.get("title"),
+                        "album": s.get("album"),
+                        "genre": s.get("genre"),
+                        "duration": s.get("duration"),
+                    })
         return songs
-
-    async def _walk_dir(
-        self, client: httpx.AsyncClient, dir_id: str, songs: list[dict]
-    ) -> None:
-        """Recursively collect all songs under ``dir_id`` into ``songs``."""
-        data = await self._call(client, "getMusicDirectory", id=dir_id)
-        md = data.get("musicDirectory") or {}
-        for child in md.get("child") or []:
-            if child.get("isDir"):
-                await self._walk_dir(client, child["id"], songs)
-            else:
-                songs.append(child)
 
     async def get_favorites(self, client: httpx.AsyncClient) -> list[dict]:
         """The authenticated user's favorites (hearts)."""

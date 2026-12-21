@@ -28,3 +28,8 @@
 ## 5. Validate
 - [x] 5.1 End-to-end: a selected new track is downloaded, tagged, landed, and appears in Navidrome after the scan.
 - [x] 5.2 A failing source is skipped and the chain continues.
+
+## 6. Navidrome 0.64.0 Subsonic compatibility
+- [x] 6.1 `_call`: serve at `/rest/<method>.view` + require `v`; parse `status`/`error` inside `subsonic-response` (top-level read is always `None`).
+- [x] 6.2 `get_songs`: enumerate via `getIndexes → getArtist → getAlbum` (`getMusicDirectory`/`getSongs`/`getAlbumList2` are broken on 0.64.0).
+- [x] 6.3 taste.py: read the track title as `title` (with `name` fallback) to match the new song shape.
