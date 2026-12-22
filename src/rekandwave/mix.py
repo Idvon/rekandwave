@@ -163,7 +163,7 @@ async def build_daily_mix(
     stale = not profile or time.time() - profile.updated_at > settings.profile_refresh_hours * 3600
     if stale:
         profile = await build_profile(user, sub, lb, client, settings)
-        state.save_profile(user, profile.to_dict())
+        state.save_profile(user, profile)
         refreshed = True
 
     # --- candidates ---

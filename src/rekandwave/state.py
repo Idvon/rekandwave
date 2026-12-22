@@ -16,6 +16,8 @@ import os
 import tempfile
 from pathlib import Path
 
+from .taste import TasteProfile
+
 
 class State:
     def __init__(self, root: str):
@@ -49,11 +51,12 @@ class State:
 
     # --- convenience accessors ---
 
-    def load_profile(self, user: str):
-        return self.load(("taste", f"{user}.json"))
+    def load_profile(self, user: str) -> "TasteProfile | None":
+        raw = self.load(("taste", f"{user}.json"))
+        return TasteProfile.from_dict(raw) if raw else None
 
-    def save_profile(self, user: str, profile) -> None:
-        self.save(("taste", f"{user}.json"), profile)
+    def save_profile(self, user: str, profile: "TasteProfile") -> None:
+        self.save(("taste", f"{user}.json"), profile.to_dict())
 
     def load_mix_history(self) -> list[dict]:
         return self.load(("mix_history.json"), default=[]) or []
