@@ -38,8 +38,8 @@ def populate_playlist(playlist_id: str, song_ids: list[str], db_path: str) -> No
                 "DELETE FROM playlist_tracks WHERE playlist_id = ?", (playlist_id,)
             )
             conn.executemany(
-                "INSERT INTO playlist_tracks (playlist_id, media_file_id) VALUES (?, ?)",
-                [(playlist_id, sid) for sid in song_ids],
+                "INSERT INTO playlist_tracks (id, playlist_id, media_file_id) VALUES (?, ?, ?)",
+                [(i, playlist_id, sid) for i, sid in enumerate(song_ids, start=1)],
             )
             conn.execute(
                 "UPDATE playlist SET song_count = ?, updated_at = current_timestamp "

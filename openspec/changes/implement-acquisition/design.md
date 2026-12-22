@@ -72,9 +72,11 @@ token-cookie). The reliable path is a direct write to Navidrome's SQLite DB
 - **DB path** from `NAVIDROME_DB` (the container mounts Navidrome's data dir
   read-write and runs rootful). The DB is in WAL mode and held by Navidrome, so
   the connection sets `PRAGMA busy_timeout = 5000`.
-- **`populate_playlist(playlist_id, song_ids)`** runs one transaction:
+- **`populate_playlist(playlist_id, song_ids, db_path)`** runs one transaction:
   `DELETE FROM playlist_tracks WHERE playlist_id = ?`, then
-  `INSERT INTO playlist_tracks (playlist_id, media_file_id)` per id, then
+  `INSERT INTO playlist_tracks (id, playlist_id, media_file_id)` with `id` set
+  explicitly to the 1-based track position (as Navidrome itself writes it — the
+  composite `(playlist_id, id)` key collides if `id` is left to default), then
   `UPDATE playlist SET song_count = ?, updated_at = current_timestamp`. Subsonic
   song ids are the same base62 `media_file.id` values, so they map 1:1.
 - **No cache invalidation** — Navidrome re-reads playlists from the DB on every
