@@ -281,7 +281,7 @@ async def build_daily_mix(
         playlist_id = playlist["id"]
     if in_library:
         try:
-            populate_playlist(playlist_id, [t.song_id for t in in_library])
+            populate_playlist(playlist_id, [t.song_id for t in in_library], settings.navidrome_db)
         except Exception:
             log.exception(
                 "best-effort: failed to populate playlist %s in Navidrome DB",

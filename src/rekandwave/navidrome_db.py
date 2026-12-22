@@ -14,17 +14,8 @@ from __future__ import annotations
 
 import sqlite3
 
-from .config import get_settings
 
-
-def _db_path() -> str:
-    path = get_settings().navidrome_db
-    if not path:
-        raise RuntimeError("NAVIDROME_DB is not configured")
-    return path
-
-
-def populate_playlist(playlist_id: str, song_ids: list[str]) -> None:
+def populate_playlist(playlist_id: str, song_ids: list[str], db_path: str) -> None:
     """Replace the tracks of ``playlist_id`` with ``song_ids``.
 
     Subsonic song ids are the same base62 ``media_file.id`` values Navidrome
@@ -32,9 +23,13 @@ def populate_playlist(playlist_id: str, song_ids: list[str]) -> None:
     directly. Runs in a single transaction: clear the playlist, insert the new
     tracks, then update the denormalized ``playlist.song_count`` / ``updated_at``.
 
-    Raises on DB error; the caller treats the write as best-effort.
+    ``db_path`` is the Navidrome SQLite DB path (the ``NAVIDROME_DB`` value,
+    passed in by the caller). Raises on DB error; the caller treats the write
+    as best-effort.
     """
-    conn = sqlite3.connect(_db_path())
+    if not db_path:
+        raise RuntimeError("NAVIDROME_DB is not configured")
+    conn = sqlite3.connect(db_path)
     try:
         # Navidrome holds the DB in WAL mode; wait up to 5s for its locks.
         conn.execute("PRAGMA busy_timeout = 5000")
